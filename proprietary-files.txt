@@ -1,0 +1,37 @@
+# APNs
+etc/apns-conf.xml:product/etc/apns-conf.xml
+
+# Audio (Dirac)
+vendor/etc/audio_effects.xml:product/vendor_overlay/29/etc/audio_effects.xml
+vendor/etc/diracmobile.config:product/vendor_overlay/29/etc/diracmobile.config
+vendor/lib/libDiracAPI_SHARED.so:product/vendor_overlay/29/lib/libDiracAPI_SHARED.so
+vendor/lib/soundfx/libdirac.so:product/vendor_overlay/29/lib/soundfx/libdirac.so
+
+# Bluetooth (AptX)
+lib64/libaptX_encoder.so
+lib64/libaptXHD_encoder.so
+
+# Kernel Power Off Charging (KPOC)
+bin/kpoc_charger
+etc/init/kpoc_charger.rc
+lib/libshowlogo.so
+
+# MTK Engineering Mode & IMS
+-framework/mediatek-common.jar
+-framework/mediatek-framework.jar
+-framework/mediatek-telephony-base.jar
+-framework/mediatek-telephony-common.jar
+-framework/mediatek-ims-base.jar
+-framework/mediatek-ims-common.jar
+framework/mediatek-ims-legacy.jar
+framework/mediatek-ims-extension-plugin.jar
+-framework/mediatek-telecom-common.jar
+lib/libem_support_jni.so
+lib64/libem_support_jni.so
+-priv-app/EngineerMode/EngineerMode.apk
+-priv-app/ImsService/ImsService.apk
+
+# Camera & Media (vendor_overlay/29)
+vendor/lib/libdpframework.so:product/vendor_overlay/29/lib/libdpframework.so|9b7726891d7432869742d02674cb367d770ed772
+vendor/lib64/libdpframework.so:product/vendor_overlay/29/lib64/libdpframework.so|48d574415db7f42a855841197a81039274edd20a
+vendor/lib/libvpud_vcodec.so:product/vendor_overlay/29/lib/libvpud_vcodec.so|f64b62e94a3f6edb661b7b74c3ec34c19ee710bb

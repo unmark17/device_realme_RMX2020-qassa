@@ -1,0 +1,14 @@
+type perf_profile, domain, coredomain;
+type perf_profile_exec, exec_type, system_file_type, file_type;
+
+init_daemon_domain(perf_profile)
+
+allow perf_profile shell_exec:file rx_file_perms;
+allow perf_profile toolbox_exec:file rx_file_perms;
+allow perf_profile sysfs_type:dir r_dir_perms;
+allow perf_profile sysfs_type:file rw_file_perms;
+allow perf_profile proc_type:dir r_dir_perms;
+allow perf_profile proc_type:file rw_file_perms;
+allow perf_profile cgroup:dir r_dir_perms;
+allow perf_profile cgroup:file rw_file_perms;
+allow perf_profile self:capability { dac_override };

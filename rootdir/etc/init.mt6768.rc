@@ -1,0 +1,166 @@
+on init
+    mount none /vendor/lost+found /vendor/overlay bind
+    setprop sys.usb.ffs.aio_compat 1
+
+    # Boost schedtune
+    write /dev/stune/schedtune.boost 100
+    write /dev/stune/schedtune.prefer_idle 1
+
+    # Boost I/O performance
+    write /sys/block/mmcblk0/queue/scheduler "noop"
+    write /sys/block/mmcblk0/queue/read_ahead_kb 2048
+    write /sys/block/mmcblk0/queue/nr_requests 256
+    write /sys/block/mmcblk0/queue/iostats 0
+
+    # Boot time fs tune
+    write /sys/block/sda/queue/iostats 0
+    write /sys/block/sda/queue/scheduler cfq
+    write /sys/block/sda/queue/iosched/slice_idle 0
+    write /sys/block/sda/queue/read_ahead_kb 2048
+    write /sys/block/sda/queue/nr_requests 256
+    write /sys/block/sdb/queue/iostats 0
+    write /sys/block/sdb/queue/scheduler cfq
+    write /sys/block/sdb/queue/iosched/slice_idle 0
+    write /sys/block/sdb/queue/read_ahead_kb 2048
+    write /sys/block/sdb/queue/nr_requests 256
+    write /sys/block/sdc/queue/iostats 0
+    write /sys/block/sdc/queue/scheduler cfq
+    write /sys/block/sdc/queue/iosched/slice_idle 0
+    write /sys/block/sdc/queue/read_ahead_kb 2048
+    write /sys/block/sdc/queue/nr_requests 256
+    write /sys/block/dm-0/queue/read_ahead_kb 2048
+    write /sys/block/dm-1/queue/read_ahead_kb 2048
+    setprop persist.vendor.vilte_support 0
+
+    # Sched features
+    write /sys/kernel/debug/sched_features SCHED_HMP
+
+    # Custom overrides that need to happen right on boot
+    # Override vendor fstab
+    # We only need it to be overridden before things are mounted
+    mount none /system/etc/fstab.mt6768 /vendor/etc/fstab.mt6768 bind
+
+on fs
+    mount_all /vendor/etc/fstab.mt6768 --early
+    mount_all /vendor/etc/fstab.mt6768 --late
+
+on post-fs
+    # Unmount the overridden fstab because the SELinux label is incorrect
+    # and some MTK daemons can crash because of that
+    # (at post-fs, the fstab has already been used to mount the partitions,
+    #  so it is fine to just revert back)
+    umount /vendor/etc/fstab.mt6768
+
+on post-fs-data
+    # VideoCodec
+    chmod 0666 /dev/video0
+    chmod 0666 /dev/video1
+
+    # Create Goodix FP related directories
+    mkdir /data/gf_data 0700 system system
+    mkdir /data/system/gf_data 0700 system system
+    mkdir /data/images 0700 system system
+
+    # Set permissions for FPC FP (additional irq_unexpected node)
+    chown system system /sys/bus/platform/devices/fpc_interrupt/irq_unexpected
+    chmod 0660 /sys/bus/platform/devices/fpc_interrupt/irq_unexpected
+
+    # USB-OTG
+    chown system system /sys/class/power_supply/usb/otg_switch
+    chmod 0666 /sys/class/power_supply/usb/otg_switch
+
+    # HBM
+    chown system system /sys/kernel/oppo_display/hbm
+    chmod 0666 /sys/kernel/oppo_display/hbm
+
+    # Disable edge limit control interface
+    write /proc/touchpanel/oppo_tp_limit_enable 0
+
+    # Services
+    stop console
+
+on boot
+    # OTG
+    write /sys/class/power_supply/usb/otg_switch 1
+
+on property:sys.boot_completed=1
+    # Restrict permissions to socket file
+    # to hide Magisk & co.
+    chmod 440 /proc/net/unix
+
+    setprop vendor.oppo.biometrics.fingerprint.boot_completed 1
+
+    # Restore default I/O tuning
+    write /sys/block/mmcblk0/queue/scheduler cfq
+    write /sys/block/mmcblk0/queue/read_ahead_kb 128
+    write /sys/block/mmcblk0/queue/nr_requests 128
+    write /sys/block/mmcblk0/queue/iostats 1
+
+    # Reset stune
+    write /dev/stune/schedtune.boost 0
+    write /dev/stune/schedtune.prefer_idle 0
+
+    # ZRAM
+    write /sys/block/zram0/comp_algorithm lz4
+    write /sys/block/zram0/max_comp_streams 8
+    write /proc/sys/vm/page-cluster 0
+    swapon_all /vendor/fstab.enableswap
+
+    # Restore sched features
+    write /sys/kernel/debug/sched_features ENERGY_AWARE
+
+    # Runtime fs tuning for runtime performance
+    write /sys/block/sda/queue/read_ahead_kb 512
+    write /sys/block/sda/queue/nr_requests 128
+    write /sys/block/sda/queue/iostats 1
+    write /sys/block/sdb/queue/read_ahead_kb 512
+    write /sys/block/sdb/queue/nr_requests 128
+    write /sys/block/sdb/queue/iostats 1
+    write /sys/block/sdc/queue/read_ahead_kb 512
+    write /sys/block/sdc/queue/nr_requests 128
+    write /sys/block/sdc/queue/iostats 1
+    write /sys/block/dm-0/queue/read_ahead_kb 128
+    write /sys/block/dm-1/queue/read_ahead_kb 128
+
+    chown root root /sys/module/ged/parameters/gx_force_cpu_boost
+    chown root root /proc/cpufreq/cpufreq_power_mode
+    chown root root /proc/cpufreq/cpufreq_cci_mode
+
+service face_hal /system/bin/true
+    oneshot
+    disabled
+
+# Disable AOSP RIL if MTK RIL is up
+on property:vendor.ril.mtk=1
+    stop vendor.ril-daemon
+
+# Performance profiles (0 = Balanced, 1 = Power Saving, 2 = Performance)
+service perf_profile_balanced /system/bin/perf_profile.sh 0
+    class late_start
+    user root
+    group root
+    oneshot
+    disabled
+
+service perf_profile_battery /system/bin/perf_profile.sh 1
+    class late_start
+    user root
+    group root
+    oneshot
+    disabled
+
+service perf_profile_perf /system/bin/perf_profile.sh 2
+    class late_start
+    user root
+    group root
+    oneshot
+    disabled
+
+on property:persist.perf_profile=0
+    start perf_profile_balanced
+
+on property:persist.perf_profile=1
+    start perf_profile_battery
+
+on property:persist.perf_profile=2
+    start perf_profile_perf

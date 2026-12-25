@@ -1,0 +1,14 @@
+type hal_fingerprint_rmx2020, domain, coredomain;
+hal_server_domain(hal_fingerprint_rmx2020, hal_fingerprint)
+hal_client_domain(hal_fingerprint_rmx2020, hal_fingerprint)
+
+type hal_fingerprint_rmx2020_exec, exec_type, system_file_type, file_type;
+init_daemon_domain(hal_fingerprint_rmx2020)
+
+# HwBinder access to vendor OPPO fingerprint HIDL service and AOSP framework
+hwbinder_use(hal_fingerprint_rmx2020)
+allow hal_fingerprint_rmx2020 hwservice_manager_type:hwservice_manager find;
+allow hal_fingerprint_rmx2020 hal_fingerprint_hwservice:hwservice_manager { add find };
+allow hal_fingerprint_rmx2020 default_android_hwservice:hwservice_manager find;
+binder_call(hal_fingerprint_rmx2020, system_server)
+get_prop(hal_fingerprint_rmx2020, vendor_default_prop)

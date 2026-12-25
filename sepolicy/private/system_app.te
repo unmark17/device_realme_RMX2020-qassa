@@ -1,0 +1,4 @@
+# RealmeParts & RealmeDirac (android.uid.system -> system_app)
+set_prop(system_app, exported_system_prop)
+allow system_app sysfs:file rw_file_perms;
+allow system_app proc:file rw_file_perms;

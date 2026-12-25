@@ -1,0 +1,14 @@
+# Vendor overlay
+/(product|system/product)/vendor_overlay/[0-9]+/overlay(/.*)?                   u:object_r:vendor_overlay_file:s0
+
+# Fingerprint HAL adapter
+/system/bin/hw/android\.hardware\.biometrics\.fingerprint@2\.1-service\.RMX2020 u:object_r:hal_fingerprint_rmx2020_exec:s0
+
+# Offline charger (KPOC)
+/system/bin/kpoc_charger                                                        u:object_r:charger_exec:s0
+
+# Performance profile helper
+/system/bin/perf_profile\.sh                                                    u:object_r:perf_profile_exec:s0
+
+# VoLTE
+/system/bin/vtservice                                                           u:object_r:vtservice_exec:s0
