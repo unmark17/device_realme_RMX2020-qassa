@@ -8,14 +8,13 @@
 
 - **Device:** Realme C3 / Narzo 10A (`RMX2020` / `RMX2027`, MediaTek Helio G70 / MT6768)
 - **Target ROM:** keepQASSA Android 10 (`Q`, `QASSA_BUILD_TYPE ?= COMMUNITY`)
-- **Maintainer:** Abidin
 - **SELinux:** Enforcing
 - **Tree Path:** `device/realme/RMX2020`
 
 ## Device Specifications
 
-| Basic | Spec Sheet |
-|------:|:-----------|
+| Feature | Specification |
+|--------:|:--------------|
 | **CPU** | Octa-core (2x2.0 GHz Cortex-A75 & 6x1.7 GHz Cortex-A55) |
 | **Chipset** | MediaTek Helio G70 (MT6768, 12 nm) |
 | **GPU** | Mali-G52 2EEMC2 |
@@ -51,45 +50,45 @@ mka qassa -j$(nproc --all)
 
 ---
 
-## Changelog & Ringkasan Perubahan
+## Changelog & Summary of Changes
 
-### 1. Adaptasi ROM ke keepQASSA & Identitas Build
-- Mengganti `nad_RMX2020.mk` menjadi `qassa_RMX2020.mk` dengan inherit `vendor/qassa/config/common_full_phone.mk` dan `PRODUCT_NAME := qassa_RMX2020`.
-- Mengatur flag QASSA sebelum inherit vendor: `TARGET_BOOT_ANIMATION_RES := 720`, `WITH_GAPPS ?= true`, `TARGET_GAPPS_ARCH := arm64`, `TARGET_SUPPORTS_GOOGLE_RECORDER := true`, `PRODUCT_GMS_CLIENTID_BASE := android-oppo`, dan `QASSA_BUILD_TYPE ?= COMMUNITY`.
-- Memperbarui `AndroidProducts.mk` ke `qassa_RMX2020.mk` serta `COMMON_LUNCH_CHOICES` (`qassa_RMX2020-{user,userdebug,eng}`).
-- Mengganti `overlay/packages/apps/Settings/res/values/du_strings.xml` menjadi `qassa_strings.xml` dengan `maintainer_name` = `Abidin`.
-- Memperbarui `extract-files.sh` & `setup-makefiles.sh` agar merujuk ke `vendor/qassa/build/tools/extract_utils.sh`.
-- Menghapus folder `overlay/lineage-sdk/` yang tidak digunakan di keepQASSA.
+### 1. keepQASSA ROM Bring-up & Build Identity
+- Replaced `nad_RMX2020.mk` with `qassa_RMX2020.mk`, inheriting `vendor/qassa/config/common_full_phone.mk` and setting `PRODUCT_NAME := qassa_RMX2020`.
+- Configured QASSA build flags prior to vendor inheritance: `TARGET_BOOT_ANIMATION_RES := 720`, `WITH_GAPPS ?= true`, `TARGET_GAPPS_ARCH := arm64`, `TARGET_SUPPORTS_GOOGLE_RECORDER := true`, `PRODUCT_GMS_CLIENTID_BASE := android-oppo`, and `QASSA_BUILD_TYPE ?= COMMUNITY`.
+- Updated `AndroidProducts.mk` to reference `qassa_RMX2020.mk` and `COMMON_LUNCH_CHOICES` (`qassa_RMX2020-{user,userdebug,eng}`).
+- Replaced `overlay/packages/apps/Settings/res/values/du_strings.xml` with `qassa_strings.xml` for keepQASSA Settings overlay strings.
+- Updated `extract-files.sh` and `setup-makefiles.sh` to point to `vendor/qassa/build/tools/extract_utils.sh`.
+- Removed the unused `overlay/lineage-sdk/` directory not present in keepQASSA.
 
-### 2. Play Integrity & Fingerprint Stock Terverifikasi
-- Menyamakan `PRODUCT_MODEL := RMX2020` dan menggunakan fingerprint stock resmi Realme C3 Android 10 (`realme/RMX2020/RMX2020:10/QP1A.190711.020/1651798546:user/release-keys`) pada `PRIVATE_BUILD_DESC` dan seluruh properti `ro.*.build.fingerprint` serta `ro.build.tags=release-keys`, `ro.build.type=user`, `ro.build.keys=release-keys`.
+### 2. Play Integrity & Certified Stock Fingerprint
+- Unified `PRODUCT_MODEL := RMX2020` and set the official certified stock Realme C3 Android 10 fingerprint (`realme/RMX2020/RMX2020:10/QP1A.190711.020/1651798546:user/release-keys`) across `PRIVATE_BUILD_DESC` and all `ro.*.build.fingerprint` properties, along with `ro.build.tags=release-keys`, `ro.build.type=user`, and `ro.build.keys=release-keys`.
 
-### 3. SELinux Enforcing & Policy
-- Menghapus `androidboot.selinux=permissive` dari `BOARD_KERNEL_CMDLINE` di `BoardConfig.mk` agar perangkat boot dalam mode **SELinux Enforcing** (mempertahankan `SELINUX_IGNORE_NEVERALLOWS := true` untuk kompatibilitas prebuilt vendor sepolicy).
-- Menambahkan & memverifikasi kebijakan SELinux di `sepolicy/private/`:
+### 3. SELinux Enforcing & Policies
+- Removed `androidboot.selinux=permissive` from `BOARD_KERNEL_CMDLINE` in `BoardConfig.mk` so the device boots in **SELinux Enforcing** mode (while retaining `SELINUX_IGNORE_NEVERALLOWS := true` for prebuilt vendor sepolicy compatibility).
+- Added and verified custom SELinux policies under `sepolicy/private/`:
   - `file_contexts`, `property_contexts`
-  - `hal_fingerprint_rmx2020.te` (HAL fingerprint)
+  - `hal_fingerprint_rmx2020.te` (fingerprint HAL)
   - `radio.te` (VoLTE / IMS / RIL)
-  - `perf_profile.te` (service profil performa)
-  - `system_app.te` (akses sysfs/properti untuk `RealmeParts` & `RealmeDirac`)
+  - `perf_profile.te` (performance profile service)
+  - `system_app.te` (sysfs and property access for `RealmeParts` and `RealmeDirac`)
 
-### 4. Perbaikan VoLTE / IMS
-- Memperbaiki sintaks Makefile di `system_prop.mk` dan melengkapi properti IMS/VoLTE MT6768.
-- Menambahkan permission library IMS (`permissions/com.mediatek.ims.legacy.xml`, `permissions/com.mediatek.ims.plugin.xml`) dan mendaftarkannya di `device.mk`.
-- Menambahkan `config_ims_package` (`com.mediatek.ims`) serta mengaktifkan `config_carrier_volte_available`, VT, dan WFC di overlay `frameworks/base/core/res/res/values/config.xml`.
-- Memperbaiki `ImsInit` (`BootCompletedReceiver.java`, `PhoneStateService.java`): null checks, pembersihan listener, dan toggle ulang VoLTE setiap boot.
+### 4. VoLTE / IMS Fixes
+- Fixed Makefile syntax in `system_prop.mk` and completed MT6768 IMS/VoLTE properties.
+- Added MTK IMS library permissions (`permissions/com.mediatek.ims.legacy.xml`, `permissions/com.mediatek.ims.plugin.xml`) and registered them in `device.mk`.
+- Added `config_ims_package` (`com.mediatek.ims`) and enabled `config_carrier_volte_available`, VT, and WFC in `frameworks/base/core/res/res/values/config.xml`.
+- Fixed `ImsInit` (`BootCompletedReceiver.java`, `PhoneStateService.java`) with proper null checks, listener cleanup, and automatic VoLTE re-toggle on boot.
 
-### 5. BoardConfig, Partisi, Rootdir, Recovery, Audio & HAL
-- `BoardConfig.mk`: memperbaiki `TARGET_SCREEN_DENSITY := 320`, `BOARD_SUPER_PARTITION_ERROR_LIMIT := 6685720576`, menghapus spasi trailing `BOARD_MAIN_SIZE`, menghapus entri duplikat, dan memastikan `BOARD_SYSTEMIMAGE_FILE_SYSTEM_TYPE := ext4`.
-- `device.mk`: menghapus `overlay-remove` dari `DEVICE_PACKAGE_OVERLAYS`, menghapus referensi hilang (`NotchBarKiller`, `wpa_supplicant.conf`), memperbaiki konfigurasi AAPT `xhdpi`, dan menambahkan `android.hardware.light@2.0` untuk KPOC charger.
-- `rootdir/`: memperbaiki `fstab.mt6785` → `fstab.mt6768`, menghapus duplikat service & `early-init start adbd` / `airplane_mode_on` yang rusak di `init.mt6768.rc`, dan menambahkan service `oneshot` 3-mode `persist.perf_profile=0/1/2` beserta `rootdir/bin/perf_profile.sh` (tabel OPP MT6768).
-- `recovery/`: memperbaiki kelas modul `EXECUTABLES` di `recovery/Android.mk` dan menambahkan flag `oneshot` di `init.recovery.mt6768.rc`.
-- `audio/audio_policy_configuration.xml`: memperbaiki `BT SCO Headset Mic` → `AUDIO_CHANNEL_IN_MONO`.
-- `fingerprint/` & `lights/`: memperbaiki illegal `import`, null checks, dan `std::atomic<bool>`.
-- `GoogleCameraGo/Android.mk`, `libhidl/Android.mk`, `releasetools.py`: perbaikan sintaks build dan OTA script.
-- Overlays (`config.xml`, `power_profile.xml`, `Settings`, `DocumentsUI`): menghapus 9 resource khusus Android 11+, memperbaiki array brightness & mode SQLite, dan memasang `power_profile.xml` asli RMX2020 (`6+2` core MT6768). Seluruh resource terverifikasi 100% ada di keepQASSA `Q`.
+### 5. BoardConfig, Partitions, Rootdir, Recovery, Audio & HALs
+- `BoardConfig.mk`: fixed `TARGET_SCREEN_DENSITY := 320`, `BOARD_SUPER_PARTITION_ERROR_LIMIT := 6685720576`, removed trailing whitespace in `BOARD_MAIN_SIZE`, deduplicated entries, and ensured `BOARD_SYSTEMIMAGE_FILE_SYSTEM_TYPE := ext4`.
+- `device.mk`: removed `overlay-remove` from `DEVICE_PACKAGE_OVERLAYS`, dropped missing references (`NotchBarKiller`, `wpa_supplicant.conf`), fixed `xhdpi` AAPT configuration, and included `android.hardware.light@2.0` for KPOC charger support.
+- `rootdir/`: corrected `fstab.mt6785` → `fstab.mt6768`, removed duplicate services and broken `early-init start adbd` / `airplane_mode_on` entries in `init.mt6768.rc`, and added a 3-mode `oneshot` `persist.perf_profile=0/1/2` service backed by `rootdir/bin/perf_profile.sh` (MT6768 OPP table).
+- `recovery/`: fixed `EXECUTABLES` module class in `recovery/Android.mk` and added `oneshot` flag in `init.recovery.mt6768.rc`.
+- `audio/audio_policy_configuration.xml`: fixed `BT SCO Headset Mic` channel mask to `AUDIO_CHANNEL_IN_MONO`.
+- `fingerprint/` & `lights/`: fixed illegal `import`, missing null checks, and `std::atomic<bool>` usage.
+- `GoogleCameraGo/Android.mk`, `libhidl/Android.mk`, `releasetools.py`: cleaned up build definitions and OTA scripts.
+- Overlays (`config.xml`, `power_profile.xml`, `Settings`, `DocumentsUI`): stripped 9 Android 11+ only resources, fixed brightness arrays and SQLite journal modes, and installed the proper RMX2020 `power_profile.xml` (`6+2` core MT6768). All overlay keys verified 100% present against keepQASSA `Q`.
 
-### 6. Aplikasi Fitur Perangkat
-- Menambahkan **RealmeDirac** (`RealmeDirac/`, 66/66 resource valid, package `com.realme.dirac`).
-- Menambahkan **RealmeParts** (`RealmeParts/`, 114/114 resource valid, diadaptasi mandiri untuk Android 10 dengan profil performa 3-mode, game mode, CABC, dll.).
-- Seluruh file teks dinormalisasi ke Unix `LF`.
+### 6. Device-Specific Feature Apps
+- Added **RealmeDirac** (`RealmeDirac/`, 66/66 resources verified, package `com.realme.dirac`).
+- Added **RealmeParts** (`RealmeParts/`, 114/114 resources verified, standalone Android 10 adaptation featuring 3-mode performance profiles, Game Mode, CABC, etc.).
+- Normalized all text files to Unix `LF` line endings.
